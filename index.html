@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#0f172a">
+    <meta name="theme-color" content="#ffffff">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="GeoTag Cam">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="GeoTag Cam Pro">
     <title>GeoTag Cam Pro</title>
     <!-- Dynamic PWA Manifest & Camera Launcher Icons injected synchronously -->
     <link id="pwa-manifest" rel="manifest">
@@ -26,22 +26,19 @@
     <style>
         body {
             font-family: 'Inter', sans-serif;
-            background-color: #0f172a;
-            color: #f8fafc;
+            background-color: #f8fafc;
+            color: #0f172a;
             overscroll-behavior-y: contain;
         }
         ::-webkit-scrollbar {
             width: 6px;
         }
         ::-webkit-scrollbar-track {
-            background: #1e293b;
+            background: #f1f5f9;
         }
         ::-webkit-scrollbar-thumb {
-            background: #475569;
+            background: #cbd5e1;
             border-radius: 3px;
-        }
-        .camera-mirror {
-            transform: scaleX(-1);
         }
         @keyframes focusPulse {
             0% {
@@ -97,57 +94,86 @@
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between bg-slate-950 text-slate-100 select-none">
+<body class="min-h-screen flex flex-col justify-between bg-slate-50 text-slate-900 select-none">
 
-    <!-- Header -->
-    <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
+    <!-- Professional Light Header -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-xs">
         <div class="flex items-center gap-2.5">
-            <div class="bg-blue-600 p-2 rounded-xl shadow-lg shadow-blue-600/20">
+            <div class="bg-blue-600 p-2 rounded-xl shadow-md shadow-blue-600/20">
                 <i data-lucide="camera" class="w-5 h-5 text-white"></i>
             </div>
             <div>
-                <h1 class="font-bold text-base sm:text-lg leading-tight tracking-tight text-white">GeoTag Cam Pro</h1>
-                <p class="text-[11px] text-slate-400 flex items-center gap-1" id="gps-status-badge">
-                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse" id="gps-dot"></span>
+                <h1 class="font-bold text-base sm:text-lg leading-tight tracking-tight text-slate-900">GeoTag Cam Pro</h1>
+                <p class="text-[11px] text-slate-500 flex items-center gap-1.5" id="gps-status-badge">
+                    <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse" id="gps-dot"></span>
                     <span id="gps-status-text">Acquiring GPS location...</span>
                 </p>
             </div>
         </div>
         <div class="flex items-center gap-2">
-            <button id="install-pwa-btn" title="Install App to Home Screen" class="px-3 py-2 bg-blue-600 hover:bg-blue-500 active:scale-95 rounded-xl text-white text-xs font-semibold flex items-center gap-1.5 shadow-lg shadow-blue-600/25 transition">
-                <i data-lucide="smartphone" class="w-4 h-4"></i>
+            <!-- Refresh / New Session Button -->
+            <button id="new-session-btn" type="button" title="Start New Session (Clear & Reset)" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 active:scale-95 border border-slate-300 rounded-xl text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-blue-600"></i>
+                <span>New / Refresh</span>
+            </button>
+            <!-- Install App Button -->
+            <button id="install-pwa-btn" type="button" title="Install App to Home Screen" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 active:scale-95 rounded-xl text-white text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-blue-600/20 transition">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
                 <span>Install App</span>
             </button>
         </div>
     </header>
 
-    <!-- PWA Install Guide Modal (for iOS / Manual Browser Menu) -->
-    <div id="install-guide-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+    <!-- New Session Confirmation Modal (Replaces browser confirm()) -->
+    <div id="new-session-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 shrink-0">
+                    <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-900 text-sm">Start Fresh Session?</h3>
+                    <p class="text-xs text-slate-500">This clears the current ID, Point Note, and saved list so you can begin a brand new record.</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2.5 pt-1">
+                <button id="cancel-new-session-btn" type="button" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs transition">
+                    Cancel
+                </button>
+                <button id="confirm-new-session-btn" type="button" class="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-xs shadow-md shadow-blue-600/20 transition">
+                    Yes, Start New
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PWA Install Guide Modal -->
+    <div id="install-guide-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-lg">
+                    <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-md">
                         <i data-lucide="camera" class="w-5 h-5 text-white"></i>
                     </div>
                     <div>
-                        <h3 class="font-bold text-white text-sm">Install GeoTag Cam Pro</h3>
-                        <p class="text-[11px] text-slate-400">Add camera icon to App Launcher</p>
+                        <h3 class="font-bold text-slate-900 text-sm">Install GeoTag Cam Pro</h3>
+                        <p class="text-[11px] text-slate-500">Add Camera icon to your App Launcher</p>
                     </div>
                 </div>
-                <button id="close-install-modal" class="p-1.5 text-slate-400 hover:text-white rounded-lg">
+                <button id="close-install-modal" type="button" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
-            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-300 space-y-2 leading-relaxed">
-                <p><strong class="text-blue-400">Android (Chrome):</strong> Tap the <span class="font-semibold text-white">⋮ (3 dots)</span> menu at top-right and select <span class="font-semibold text-white">"Install app"</span> (gives pure Camera icon without Chrome badge when hosted on HTTPS).</p>
-                <p><strong class="text-amber-400">iPhone / iPad (Safari):</strong> Tap the <span class="font-semibold text-white">Share</span> icon at the bottom and select <span class="font-semibold text-white">"Add to Home Screen"</span>.</p>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs text-slate-600 space-y-2 leading-relaxed">
+                <p><strong class="text-blue-600">Android (Chrome):</strong> Tap the <span class="font-semibold text-slate-900">⋮ (3 dots)</span> menu at top-right and select <span class="font-semibold text-slate-900">"Install app"</span> or <span class="font-semibold text-slate-900">"Add to Home screen"</span>.</p>
+                <p><strong class="text-amber-600">iPhone / iPad (Safari):</strong> Tap the <span class="font-semibold text-slate-900">Share</span> icon at the bottom and tap <span class="font-semibold text-slate-900">"Add to Home Screen"</span>.</p>
             </div>
-            <button id="download-pwa-bundle-btn" type="button" class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-blue-400 font-semibold rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+            <button id="download-pwa-bundle-btn" type="button" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-blue-700 font-semibold rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
                 <i data-lucide="file-code" class="w-4 h-4"></i>
-                <span>Download manifest.json & sw.js (For Pure App Icon)</span>
+                <span>Download Standalone App Package (HTML + PWA)</span>
             </button>
-            <button id="confirm-install-modal" class="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-xl text-xs transition">
-                Got It
+            <button id="confirm-install-modal" type="button" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-xs transition">
+                Done
             </button>
         </div>
     </div>
@@ -156,118 +182,142 @@
     <main class="flex-1 max-w-2xl w-full mx-auto p-3 sm:p-5 flex flex-col gap-4">
 
         <!-- Custom Toast Notification Box -->
-        <div id="toast-box" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-800 border border-slate-600 text-white px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2.5 text-sm font-medium transition-all duration-300">
+        <div id="toast-box" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2.5 text-xs sm:text-sm font-medium transition-all duration-300">
             <i data-lucide="info" class="w-4 h-4 text-blue-400 shrink-0"></i>
             <span id="toast-message">Message</span>
         </div>
 
-        <!-- Step 1: Evidence Input, Load Location & Capture Button -->
-        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+        <!-- Step 1: Evidence Input, Load Location & Capture Controls -->
+        <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <!-- ID Input (Keep same ID for multiple points under one ID) -->
+                <!-- ID Input (Stays fixed when adding points) -->
                 <div>
-                    <label for="input-id" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                    <label for="input-id" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                         ID Number / Code
                     </label>
                     <div class="relative">
                         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <i data-lucide="hash" class="w-4 h-4 text-slate-500"></i>
+                            <i data-lucide="hash" class="w-4 h-4 text-slate-400"></i>
                         </div>
                         <input type="text" id="input-id" placeholder="e.g. ID-1042" 
-                            class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 rounded-xl pl-9 pr-3 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition">
+                            class="w-full bg-slate-50 border border-slate-300 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 rounded-xl pl-9 pr-3 py-2.5 text-sm font-medium text-slate-900 placeholder-slate-400 outline-none transition">
                     </div>
                 </div>
+
                 <!-- Point Note Input + Add Point Button -->
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
-                        <label for="input-note" class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                        <label for="input-note" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">
                             Point Note
                         </label>
-                        <button id="add-point-btn" type="button" class="px-2.5 py-0.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-semibold text-[11px] rounded-lg flex items-center gap-1 active:scale-95 transition">
+                        <button id="add-point-btn" type="button" class="px-2.5 py-0.5 bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-800 font-semibold text-[11px] rounded-lg flex items-center gap-1 active:scale-95 transition">
                             <i data-lucide="plus" class="w-3 h-3"></i>
                             <span>Add Point</span>
                         </button>
                     </div>
                     <div class="relative">
                         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <i data-lucide="file-text" class="w-4 h-4 text-slate-500"></i>
+                            <i data-lucide="file-text" class="w-4 h-4 text-slate-400"></i>
                         </div>
                         <input type="text" id="input-note" placeholder="e.g. Point 1 - Main Gate" 
-                            class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 rounded-xl pl-9 pr-3 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition">
+                            class="w-full bg-slate-50 border border-slate-300 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 rounded-xl pl-9 pr-3 py-2.5 text-sm font-medium text-slate-900 placeholder-slate-400 outline-none transition">
                     </div>
                 </div>
             </div>
 
             <!-- Live Coordinates & Load Location Button -->
-            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="space-y-0.5">
-                    <div class="flex items-center gap-2 text-xs text-slate-300">
-                        <i data-lucide="map-pin" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                    <div class="flex items-center gap-2 text-xs text-slate-800">
+                        <i data-lucide="map-pin" class="w-4 h-4 text-emerald-600 shrink-0"></i>
                         <span class="font-mono font-semibold" id="live-coords-display">Lat: --.------ | Lng: --.------</span>
                     </div>
-                    <p class="text-[11px] text-slate-400 pl-6" id="live-accuracy-display">Tap "Load Location" to refresh GPS coordinates</p>
-            <!-- Open Full-Screen Camera & Upload from Gallery Buttons -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <button id="open-fullscreen-cam-btn" type="button" class="w-full py-3.5 px-4 bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white font-bold rounded-xl shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 text-sm sm:text-base transition">
-                    <i data-lucide="camera" class="w-5 h-5"></i>
-                    <span>Capture Photo / Video</span>
+                    <p class="text-[11px] text-slate-500 pl-6" id="live-accuracy-display">Tap "Load Location" to refresh GPS coordinates</p>
+                </div>
+                <button id="refresh-gps-btn" type="button" class="px-3.5 py-2 bg-white hover:bg-slate-100 active:scale-95 border border-slate-300 rounded-xl text-xs font-semibold text-emerald-700 flex items-center justify-center gap-1.5 shadow-2xs shrink-0 transition">
+                    <i data-lucide="locate-fixed" class="w-4 h-4"></i>
+                    <span>Load Location</span>
                 </button>
-                <button id="upload-gallery-btn" type="button" class="w-full py-3.5 px-4 bg-slate-800 hover:bg-slate-700 active:scale-[0.99] border border-slate-700 text-amber-300 font-bold rounded-xl shadow-lg flex items-center justify-center gap-2 text-sm sm:text-base transition">
-                    <i data-lucide="image-plus" class="w-5 h-5"></i>
+            </div>
+
+            <!-- Open Full-Screen Camera (Photo + Video) & Upload from Gallery Buttons -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button id="open-fullscreen-cam-btn" type="button" class="w-full py-3.5 px-4 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold rounded-xl shadow-md shadow-blue-600/20 flex items-center justify-center gap-2 text-sm transition">
+                    <i data-lucide="camera" class="w-5 h-5"></i>
+                    <span>Open Camera (Photo / Video)</span>
+                </button>
+                <button id="upload-gallery-btn" type="button" class="w-full py-3.5 px-4 bg-slate-100 hover:bg-slate-200 active:scale-[0.99] border border-slate-300 text-slate-800 font-bold rounded-xl flex items-center justify-center gap-2 text-sm transition">
+                    <i data-lucide="image-plus" class="w-5 h-5 text-blue-600"></i>
                     <span>Upload from Gallery</span>
                 </button>
                 <input type="file" id="gallery-file-input" accept="image/*" class="hidden">
             </div>
         </section>
 
-        <!-- Step 2: Collected Evidence Log & Export (Excel & PDF) -->
-        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <!-- Step 2: Collected Evidence Log & Single-File Export (Excel & PDF) -->
+        <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                 <div>
-                    <h2 class="font-bold text-base text-white flex items-center gap-2">
-                        <i data-lucide="folder-check" class="w-4 h-4 text-emerald-400"></i>
-                        <span>Collected Evidence</span>
-                        <span id="total-photos-badge" class="bg-blue-600/20 text-blue-400 border border-blue-500/30 text-xs font-mono px-2 py-0.5 rounded-full">0</span>
+                    <h2 class="font-bold text-base text-slate-900 flex items-center gap-2">
+                        <i data-lucide="folder-check" class="w-4 h-4 text-emerald-600"></i>
+                        <span>Collected Points & Evidence</span>
+                        <span id="total-photos-badge" class="bg-blue-50 text-blue-700 border border-blue-200 text-xs font-mono font-bold px-2 py-0.5 rounded-full">0</span>
                     </h2>
-                    <p class="text-[11px] text-slate-400">Photos auto-save under each ID & Point Note</p>
+                    <p class="text-[11px] text-slate-500">All points export sequentially into one Excel & one PDF file</p>
                 </div>
 
-                <!-- Export Buttons (PDF & Excel) -->
+                <!-- Export Buttons (One Excel & One PDF) -->
                 <div class="flex items-center gap-2">
-                    <button id="export-excel-btn" type="button" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-semibold text-xs rounded-xl shadow-lg shadow-emerald-600/20 flex items-center gap-1.5 transition">
+                    <button id="export-excel-btn" type="button" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-semibold text-xs rounded-xl shadow-sm flex items-center gap-1.5 transition">
                         <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-                        <span>Excel</span>
+                        <span>Export Excel</span>
                     </button>
-                    <button id="export-pdf-btn" type="button" class="px-3 py-2 bg-rose-600 hover:bg-rose-500 active:scale-95 text-white font-semibold text-xs rounded-xl shadow-lg shadow-rose-600/20 flex items-center gap-1.5 transition">
+                    <button id="export-pdf-btn" type="button" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-semibold text-xs rounded-xl shadow-sm flex items-center gap-1.5 transition">
                         <i data-lucide="file-text" class="w-4 h-4"></i>
-                        <span>PDF</span>
-                    </button>
-                    <button id="clear-all-btn" type="button" title="Clear All Saved Photos" class="p-2 bg-slate-800 hover:bg-red-950/60 text-slate-400 hover:text-red-400 rounded-xl border border-slate-700 transition">
-                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <span>Export PDF</span>
                     </button>
                 </div>
             </div>
 
             <!-- Grouped Evidence List Container -->
             <div id="evidence-list-container" class="space-y-4">
-                <div id="empty-evidence-state" class="py-10 text-center space-y-2 border border-dashed border-slate-800 rounded-xl">
-                    <div class="w-11 h-11 rounded-full bg-slate-800/80 mx-auto flex items-center justify-center text-slate-500">
+                <div id="empty-evidence-state" class="py-10 text-center space-y-2 border border-dashed border-slate-300 bg-slate-50/60 rounded-xl">
+                    <div class="w-11 h-11 rounded-full bg-white border border-slate-200 mx-auto flex items-center justify-center text-slate-400 shadow-2xs">
                         <i data-lucide="images" class="w-5 h-5"></i>
                     </div>
-                    <p class="text-sm font-medium text-slate-300">No evidence photos captured yet</p>
-                    <p class="text-xs text-slate-500 max-w-xs mx-auto">Enter ID & Point Note above, then tap "Capture Evidence" to start collecting photos.</p>
+                    <p class="text-sm font-semibold text-slate-700">No points captured yet</p>
+                    <p class="text-xs text-slate-500 max-w-xs mx-auto">Enter ID & Point Note above, then open Camera or Upload from Gallery to build your report.</p>
                 </div>
             </div>
         </section>
 
     </main>
 
-    <!-- FULL-SCREEN CAMERA & CAPTURED PHOTO MODAL -->
+    <!-- FULL-SCREEN CAMERA & CAPTURED MEDIA MODAL -->
     <div id="fullscreen-camera-modal" class="hidden fixed inset-0 z-50 bg-black flex flex-col justify-between">
         
         <!-- Live Full-Screen Camera View -->
         <div id="camera-view-container" class="relative w-full h-full bg-black flex items-center justify-center overflow-hidden cursor-crosshair touch-none">
             <video id="camera-video" autoplay playsinline muted class="w-full h-full object-cover transition-transform duration-75"></video>
+
+            <!-- Camera Error / Permission Fallback Box -->
+            <div id="camera-error-box" class="hidden absolute inset-0 z-30 bg-slate-950/95 flex flex-col items-center justify-center p-6 text-center space-y-4">
+                <div class="w-14 h-14 rounded-full bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-400">
+                    <i data-lucide="camera-off" class="w-7 h-7"></i>
+                </div>
+                <div class="space-y-1 max-w-xs">
+                    <h3 class="font-bold text-white text-base">Camera Access Needed</h3>
+                    <p id="camera-error-text" class="text-xs text-slate-400 leading-relaxed">Please allow camera access in your browser or use a device with a working camera.</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button id="retry-camera-btn" type="button" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-xl transition">
+                        Retry Camera
+                    </button>
+                    <button id="close-error-cam-btn" type="button" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl transition">
+                        Close
+                    </button>
+                </div>
+            </div>
             
             <!-- Top Bar Overlay (Close, Badges, Switch Camera) -->
             <div class="absolute top-0 inset-x-0 p-3.5 bg-gradient-to-b from-black/80 via-black/40 to-transparent flex items-center justify-between z-20 pointer-events-none">
@@ -351,7 +401,7 @@
             <div class="absolute top-0 inset-x-0 p-3.5 bg-gradient-to-b from-black/85 via-black/50 to-transparent flex items-center justify-between z-20">
                 <span class="bg-emerald-600/90 backdrop-blur-md text-white text-xs font-semibold px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-lg">
                     <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                    <span id="saved-status-label">Auto-Saved to Log</span>
+                    <span id="saved-status-label">Auto-Saved to Point List</span>
                 </span>
 
                 <!-- Download Button at Top-Right Corner -->
@@ -367,14 +417,14 @@
                 <video id="captured-video" controls playsinline class="hidden max-w-full max-h-full object-contain rounded-lg"></video>
             </div>
 
-            <!-- Bottom Actions: Capture Another Point or Done -->
+            <!-- Bottom Actions: Capture More or Add Next Point -->
             <div class="absolute bottom-0 inset-x-0 p-4 bg-gradient-to-t from-black/95 via-black/75 to-transparent flex items-center justify-center gap-3 z-20">
                 <button id="retake-btn" type="button" class="flex-1 max-w-[180px] py-3 px-4 bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-white font-semibold rounded-xl border border-slate-600 flex items-center justify-center gap-2 text-xs sm:text-sm transition">
                     <i data-lucide="camera" class="w-4 h-4"></i>
                     <span>Capture More</span>
                 </button>
                 <button id="done-capture-btn" type="button" class="flex-1 max-w-[180px] py-3 px-4 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-semibold rounded-xl shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 text-xs sm:text-sm transition">
-                    <i data-lucide="check" class="w-4 h-4"></i>
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
                     <span>Done / Next Point</span>
                 </button>
             </div>
@@ -445,7 +495,11 @@
         const totalPhotosBadge = document.getElementById('total-photos-badge');
         const exportExcelBtn = document.getElementById('export-excel-btn');
         const exportPdfBtn = document.getElementById('export-pdf-btn');
-        const clearAllBtn = document.getElementById('clear-all-btn');
+
+        const newSessionBtn = document.getElementById('new-session-btn');
+        const newSessionModal = document.getElementById('new-session-modal');
+        const cancelNewSessionBtn = document.getElementById('cancel-new-session-btn');
+        const confirmNewSessionBtn = document.getElementById('confirm-new-session-btn');
 
         // Application State
         let currentStream = null;
@@ -459,16 +513,16 @@
         let finalImageDataUrl = null;
         let finalVideoBlobUrl = null;
         let finalVideoExtension = 'webm';
-        let currentMediaType = 'photo'; // 'photo' | 'video'
-        let cameraMode = 'photo'; // 'photo' | 'video'
+        let currentMediaType = 'photo';
+        let cameraMode = 'photo';
         let isRecording = false;
         let mediaRecorder = null;
         let recordedChunks = [];
         let recordingInterval = null;
         let recordingAnimFrame = null;
         let recordingSeconds = 0;
-        let evidenceRecords = []; // Stores { id, pointNote, lat, lng, dateTime, imageDataUrl, width, height, mediaType, videoUrl, videoExt }
-        const STORAGE_KEY = 'geotag_cam_evidence_v1';
+        let evidenceRecords = [];
+        const STORAGE_KEY = 'geotag_cam_evidence_v2';
 
         // Zoom & Brightness State
         let currentZoom = 1.0;
@@ -514,13 +568,37 @@
         // Persist Evidence to LocalStorage
         function persistEvidence() {
             try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(evidenceRecords));
+                // Avoid saving temporary blob URLs in localStorage
+                const serializable = evidenceRecords.map(rec => ({
+                    ...rec,
+                    videoUrl: null
+                }));
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(serializable));
             } catch (e) {
-                showToast('Storage full! Please export PDF/Excel and clear old photos.');
+                showToast('Storage nearly full! Export PDF/Excel and tap New / Refresh.');
             }
         }
 
-        // Render Evidence Grouped by ID (Multiple Photos & Points under each ID)
+        // New Session / Refresh Handler
+        newSessionBtn.addEventListener('click', () => {
+            newSessionModal.classList.remove('hidden');
+        });
+        cancelNewSessionBtn.addEventListener('click', () => {
+            newSessionModal.classList.add('hidden');
+        });
+        confirmNewSessionBtn.addEventListener('click', () => {
+            evidenceRecords = [];
+            localStorage.removeItem(STORAGE_KEY);
+            inputId.value = '';
+            inputNote.value = '';
+            updateLivePreviewText();
+            renderEvidenceList();
+            initGeolocation();
+            newSessionModal.classList.add('hidden');
+            showToast('Started fresh session! Ready for new ID & Points.');
+        });
+
+        // Render Evidence Grouped by ID (Multiple Photos/Videos & Points under each ID)
         function renderEvidenceList() {
             totalPhotosBadge.textContent = evidenceRecords.length;
 
@@ -531,7 +609,6 @@
                 return;
             }
 
-            // Group records by ID while preserving insertion order
             const groupedMap = new Map();
             evidenceRecords.forEach((rec, globalIndex) => {
                 const groupKey = rec.id || 'Unspecified ID';
@@ -545,58 +622,60 @@
 
             groupedMap.forEach((items, groupId) => {
                 const groupCard = document.createElement('div');
-                groupCard.className = 'bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden';
+                groupCard.className = 'bg-slate-50 border border-slate-200 rounded-2xl overflow-hidden shadow-2xs';
 
-                // Group Header (ID + Count)
+                // Group Header (ID + Count + Add Point)
                 const headerDiv = document.createElement('div');
-                headerDiv.className = 'bg-slate-900/90 px-3.5 py-2.5 border-b border-slate-800 flex items-center justify-between';
+                headerDiv.className = 'bg-white px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between';
                 headerDiv.innerHTML = `
                     <div class="flex items-center gap-2">
                         <span class="bg-blue-600 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-md">ID: ${escapeHtml(groupId)}</span>
-                        <span class="text-xs text-slate-400">${items.length} ${items.length === 1 ? 'Point' : 'Points'}</span>
+                        <span class="text-xs font-medium text-slate-500">${items.length} ${items.length === 1 ? 'Point' : 'Points'}</span>
                     </div>
-                    <button type="button" data-select-id="${escapeHtml(groupId)}" class="text-[11px] font-semibold text-blue-400 hover:text-blue-300 flex items-center gap-1">
+                    <button type="button" data-select-id="${escapeHtml(groupId)}" class="text-[11px] font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1">
                         <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Add Point
                     </button>
                 `;
                 groupCard.appendChild(headerDiv);
 
-                // Vertical Stack of Photos & Points under this ID
+                // Vertical Stack of Points under this ID
                 const listDiv = document.createElement('div');
-                listDiv.className = 'divide-y divide-slate-800/80';
+                listDiv.className = 'divide-y divide-slate-200';
 
                 items.forEach((item, idx) => {
                     const row = document.createElement('div');
-                    row.className = 'p-3 flex flex-col sm:flex-row gap-3 items-start';
+                    row.className = 'p-3 flex flex-col sm:flex-row gap-3 items-start bg-white/70';
                     const isVid = item.mediaType === 'video';
                     const mediaBadge = isVid
-                        ? `<span class="inline-flex items-center gap-1 bg-rose-600/20 text-rose-300 border border-rose-500/30 text-[10px] font-bold px-1.5 py-0.5 rounded ml-1.5">VIDEO</span>`
+                        ? `<span class="inline-flex items-center gap-1 bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold px-1.5 py-0.5 rounded ml-1.5">VIDEO</span>`
                         : '';
                     const thumbHtml = isVid && item.videoUrl
                         ? `<div class="relative w-full sm:w-32 h-40 sm:h-24 shrink-0">
-                               <img src="${item.imageDataUrl}" alt="Video Point ${idx + 1}" class="w-full h-full object-cover rounded-xl border border-slate-700 bg-black">
-                               <button type="button" data-play-video-idx="${item.globalIndex}" class="absolute inset-0 bg-black/45 hover:bg-black/30 rounded-xl flex items-center justify-center text-white transition" title="Play Video">
+                               <img src="${item.imageDataUrl}" alt="Video Point ${idx + 1}" class="w-full h-full object-cover rounded-xl border border-slate-300 bg-slate-900">
+                               <button type="button" data-play-video-idx="${item.globalIndex}" class="absolute inset-0 bg-black/40 hover:bg-black/25 rounded-xl flex items-center justify-center text-white transition" title="Play Video">
                                    <div class="w-9 h-9 rounded-full bg-rose-600 flex items-center justify-center shadow-lg"><i data-lucide="play" class="w-4 h-4 fill-white"></i></div>
                                </button>
                            </div>`
-                        : `<img src="${item.imageDataUrl}" alt="Point ${idx + 1}" class="w-full sm:w-32 h-40 sm:h-24 object-cover rounded-xl border border-slate-700 shrink-0 bg-black">`;
+                        : `<img src="${item.imageDataUrl}" alt="Point ${idx + 1}" class="w-full sm:w-32 h-40 sm:h-24 object-cover rounded-xl border border-slate-300 shrink-0 bg-slate-900">`;
 
                     row.innerHTML = `
                         ${thumbHtml}
                         <div class="flex-1 min-w-0 space-y-1 w-full">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-xs font-bold text-amber-400 truncate">Point ${idx + 1}: ${escapeHtml(item.pointNote)}${mediaBadge}</span>
+                                <span class="text-xs font-bold text-slate-900 truncate">
+                                    <span class="text-amber-700">Point ${idx + 1}:</span> ${escapeHtml(item.pointNote)}${mediaBadge}
+                                </span>
                                 <div class="flex items-center gap-1.5 shrink-0">
-                                    <button type="button" data-download-idx="${item.globalIndex}" title="Download ${isVid ? 'Video' : 'Photo'}" class="p-1.5 bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white rounded-lg transition">
+                                    <button type="button" data-download-idx="${item.globalIndex}" title="Download ${isVid ? 'Video' : 'Photo'}" class="p-1.5 bg-slate-100 hover:bg-blue-600 text-slate-700 hover:text-white border border-slate-200 rounded-lg transition">
                                         <i data-lucide="download" class="w-3.5 h-3.5"></i>
                                     </button>
-                                    <button type="button" data-delete-idx="${item.globalIndex}" title="Delete" class="p-1.5 bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white rounded-lg transition">
+                                    <button type="button" data-delete-idx="${item.globalIndex}" title="Delete" class="p-1.5 bg-slate-100 hover:bg-red-600 text-slate-700 hover:text-white border border-slate-200 rounded-lg transition">
                                         <i data-lucide="trash" class="w-3.5 h-3.5"></i>
                                     </button>
                                 </div>
                             </div>
-                            <p class="font-mono text-[11px] text-emerald-400">Lat: ${escapeHtml(item.lat)} | Lng: ${escapeHtml(item.lng)}</p>
-                            <p class="font-mono text-[10px] text-slate-400">${escapeHtml(item.dateTime)}</p>
+                            <p class="font-mono text-[11px] font-medium text-emerald-700">Lat: ${escapeHtml(item.lat)} | Lng: ${escapeHtml(item.lng)}</p>
+                            <p class="font-mono text-[10px] text-slate-500">${escapeHtml(item.dateTime)}</p>
                         </div>
                     `;
                     listDiv.appendChild(row);
@@ -611,11 +690,13 @@
             // Attach Row Action Listeners
             evidenceListContainer.querySelectorAll('[data-select-id]').forEach(btn => {
                 btn.addEventListener('click', () => {
-                    inputId.value = btn.getAttribute('data-select-id');
-                    inputNote.value = '';
+                    const selectedId = btn.getAttribute('data-select-id');
+                    inputId.value = selectedId;
+                    const count = evidenceRecords.filter(r => (r.id || '').trim() === selectedId).length;
+                    inputNote.value = `Point ${count + 1} - `;
                     inputNote.focus();
                     updateLivePreviewText();
-                    showToast(`Selected ID: ${inputId.value}. Enter next Point Note!`);
+                    showToast(`ID "${selectedId}" active. Enter Point ${count + 1} details!`);
                 });
             });
 
@@ -659,7 +740,7 @@
                     evidenceRecords.splice(idx, 1);
                     persistEvidence();
                     renderEvidenceList();
-                    showToast('Photo removed from log.');
+                    showToast('Point removed from list.');
                 });
             });
         }
@@ -683,7 +764,7 @@
         inputId.addEventListener('input', updateLivePreviewText);
         inputNote.addEventListener('input', updateLivePreviewText);
 
-        // "+ Add Point" Button: Keeps same ID, auto-suggests next Point number & focuses Point Note
+        // "+ Add Point" Button: Keeps ID unchanged, increments Point number & focuses Point Note
         addPointBtn.addEventListener('click', () => {
             const currentId = inputId.value.trim();
             if (!currentId) {
@@ -696,7 +777,7 @@
             inputNote.value = `Point ${nextPointNum} - `;
             inputNote.focus();
             updateLivePreviewText();
-            showToast(`Ready for Point ${nextPointNum} under ID: ${currentId}`);
+            showToast(`ID "${currentId}" kept — enter Point ${nextPointNum} note!`);
         });
 
         // Live Clock Updater
@@ -730,7 +811,7 @@
             }
 
             gpsStatusText.textContent = 'Loading GPS location...';
-            gpsDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+            gpsDot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
 
             if (watchId !== null) {
                 navigator.geolocation.clearWatch(watchId);
@@ -748,7 +829,7 @@
                     previewGps.textContent = coordText;
 
                     gpsStatusText.textContent = 'GPS Active';
-                    gpsDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                    gpsDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
                 },
                 (error) => {
                     console.warn('GPS Error:', error);
@@ -767,7 +848,7 @@
 
         refreshGpsBtn.addEventListener('click', () => {
             initGeolocation();
-            showToast('Loading current Latitude & Longitude...');
+            showToast('Refreshing Latitude & Longitude...');
         });
 
         // Open Full-Screen Camera Modal
@@ -814,31 +895,73 @@
         closeErrorCamBtn.addEventListener('click', closeFullscreenCamera);
         doneCaptureBtn.addEventListener('click', () => {
             closeFullscreenCamera();
-            inputNote.value = ''; // Clear point note so user can enter next point under same ID
+            const currentId = inputId.value.trim();
+            if (currentId) {
+                const count = evidenceRecords.filter(r => (r.id || '').trim() === currentId).length;
+                inputNote.value = `Point ${count + 1} - `;
+            } else {
+                inputNote.value = '';
+            }
             updateLivePreviewText();
-            showToast('Saved! Enter next Point Note under the same ID.');
+            showToast('Point saved! Ready for next point under same ID.');
         });
 
-        // Start High-Resolution Camera Stream with Continuous Autofocus
+        // Start High-Resolution Camera Stream with Multi-Tier Fallback
         async function startCamera() {
             cameraErrorBox.classList.add('hidden');
 
-            if (currentStream) {
-                currentStream.getTracks().forEach(track => track.stop());
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                cameraErrorBox.classList.remove('hidden');
+                cameraErrorText.textContent = 'Camera API requires HTTPS or localhost. Please open this app over HTTPS.';
+                return;
             }
 
-            const constraints = {
-                audio: false,
-                video: {
-                    facingMode: { ideal: facingMode },
-                    width: { ideal: 3840, min: 1280 },
-                    height: { ideal: 2160, min: 720 },
-                    focusMode: { ideal: 'continuous' }
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+                currentStream = null;
+            }
+
+            // Try high-res first, fall back cleanly to standard constraints if a device rejects 4K/facingMode
+            const constraintTiers = [
+                {
+                    audio: false,
+                    video: {
+                        facingMode: { ideal: facingMode },
+                        width: { ideal: 1920, min: 640 },
+                        height: { ideal: 1080, min: 480 }
+                    }
+                },
+                {
+                    audio: false,
+                    video: { facingMode: facingMode }
+                },
+                {
+                    audio: false,
+                    video: true
                 }
-            };
+            ];
+
+            let acquiredStream = null;
+            let lastError = null;
+
+            for (const constraints of constraintTiers) {
+                try {
+                    acquiredStream = await navigator.mediaDevices.getUserMedia(constraints);
+                    if (acquiredStream) break;
+                } catch (err) {
+                    lastError = err;
+                }
+            }
+
+            if (!acquiredStream) {
+                console.error('Camera Access Error:', lastError);
+                cameraErrorBox.classList.remove('hidden');
+                cameraErrorText.textContent = 'Unable to start camera. Please allow Camera permission in browser settings and retry.';
+                return;
+            }
 
             try {
-                currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+                currentStream = acquiredStream;
                 video.srcObject = currentStream;
 
                 currentZoom = 1.0;
@@ -870,13 +993,17 @@
                         exposureMin = caps.exposureCompensation.min;
                         exposureMax = caps.exposureCompensation.max;
                     }
+
+                    if (caps.focusMode && caps.focusMode.includes('continuous')) {
+                        videoTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+                    }
                 }
 
                 await video.play();
-            } catch (err) {
-                console.error('Camera Access Error:', err);
+            } catch (playErr) {
+                console.error('Video Play Error:', playErr);
                 cameraErrorBox.classList.remove('hidden');
-                cameraErrorText.textContent = 'Unable to access the camera. Please allow camera permissions in your browser settings.';
+                cameraErrorText.textContent = 'Camera stream started but preview failed. Tap Retry Camera.';
             }
         }
 
@@ -1161,7 +1288,7 @@
             return { idText, noteText, latVal, lngVal, rawDateTime };
         }
 
-        // Upload from Gallery Handler: Stamps ID, Point Note, Lat/Lng & Date/Time onto Selected Image
+        // Upload from Gallery Handler
         uploadGalleryBtn.addEventListener('click', () => {
             galleryFileInput.value = '';
             galleryFileInput.click();
@@ -1175,7 +1302,6 @@
             reader.onload = (ev) => {
                 const img = new Image();
                 img.onload = () => {
-                    // Cap extreme image sizes while keeping crisp HD quality
                     const maxDim = 2560;
                     let targetW = img.naturalWidth;
                     let targetH = img.naturalHeight;
@@ -1203,7 +1329,6 @@
                     persistEvidence();
                     renderEvidenceList();
 
-                    // Show stamped gallery photo in Full-Screen Preview with Download button
                     capturedVideo.classList.add('hidden');
                     capturedImage.classList.remove('hidden');
                     capturedImage.src = finalImageDataUrl;
@@ -1212,21 +1337,20 @@
                     cameraViewContainer.classList.add('hidden');
                     resultViewContainer.classList.remove('hidden');
                     resultViewContainer.classList.add('flex');
-                    showToast('Gallery photo stamped with GeoTag & saved!');
+                    showToast('Gallery photo added to Point list!');
                 };
                 img.src = ev.target.result;
             };
             reader.readAsDataURL(file);
         });
 
-        // Start Video Recording with Live GeoTag Overlay Burned into Frames
+        // Start Video Recording with Live GeoTag Overlay
         function startVideoRecording() {
             if (!video.videoWidth || !video.videoHeight) {
                 showToast('Camera is loading, please wait a moment.');
                 return;
             }
 
-            // Scale recording canvas to crisp 720p/1080p for smooth mobile encoding
             const scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
             const recW = Math.round(video.videoWidth * scale);
             const recH = Math.round(video.videoHeight * scale);
@@ -1247,7 +1371,6 @@
             recordedChunks = [];
             recordingSeconds = 0;
 
-            // UI updates for active recording
             shutterInnerDot.className = 'w-7 h-7 rounded-md bg-rose-600 transition-all duration-200';
             recordingTimerBadge.classList.remove('hidden');
             recordingTimerText.textContent = 'REC 00:00';
@@ -1327,7 +1450,6 @@
                 persistEvidence();
                 renderEvidenceList();
 
-                // Show Recorded Video in Full-Screen Preview with Top-Right Download Button
                 capturedImage.classList.add('hidden');
                 capturedVideo.classList.remove('hidden');
                 capturedVideo.src = finalVideoBlobUrl;
@@ -1336,7 +1458,7 @@
                 resultViewContainer.classList.remove('hidden');
                 resultViewContainer.classList.add('flex');
                 capturedVideo.play().catch(() => {});
-                showToast('GeoTagged Video saved!');
+                showToast('GeoTagged Video saved to Point list!');
             };
 
             mediaRecorder.start(250);
@@ -1379,16 +1501,14 @@
             const height = video.videoHeight;
             const meta = renderStampedFrameToCanvas(video, width, height, true);
 
-            // Export at High JPEG Quality (0.92 for balanced sharpness & storage)
             finalImageDataUrl = canvas.toDataURL('image/jpeg', 0.92);
             currentMediaType = 'photo';
             capturedVideo.pause();
             capturedVideo.classList.add('hidden');
             capturedImage.classList.remove('hidden');
             capturedImage.src = finalImageDataUrl;
-            savedStatusLabel.textContent = 'Auto-Saved to Log';
+            savedStatusLabel.textContent = 'Auto-Saved to Point List';
 
-            // Auto-Save to Evidence Log under current ID & Point Note
             evidenceRecords.push({
                 id: meta.idText,
                 pointNote: meta.noteText,
@@ -1403,15 +1523,14 @@
             persistEvidence();
             renderEvidenceList();
 
-            // Switch Full-Screen Modal to Captured Photo View
             cameraViewContainer.classList.add('hidden');
             resultViewContainer.classList.remove('hidden');
             resultViewContainer.classList.add('flex');
 
-            showToast('Photo captured & auto-saved!');
+            showToast('Photo captured & saved to Point list!');
         });
 
-        // Capture Another Photo/Video (Return to Live Camera in Full-Screen)
+        // Capture Another Photo/Video
         retakeBtn.addEventListener('click', () => {
             capturedVideo.pause();
             resultViewContainer.classList.add('hidden');
@@ -1466,18 +1585,18 @@
         });
 
         // ==========================================
-        // EXPORT TO EXCEL (.xlsx with Embedded Photos, Grouped by ID)
+        // EXPORT ALL POINTS INTO ONE EXCEL FILE (.xlsx)
         // ==========================================
         exportExcelBtn.addEventListener('click', async () => {
             if (evidenceRecords.length === 0) {
-                showToast('No photos captured yet to export Excel.');
+                showToast('No points captured yet to export Excel.');
                 return;
             }
 
-            showToast('Generating Excel file with photos...');
+            showToast('Generating single Excel report for all points...');
             try {
                 const workbook = new ExcelJS.Workbook();
-                const sheet = workbook.addWorksheet('Evidence Log');
+                const sheet = workbook.addWorksheet('All Points Report');
 
                 sheet.columns = [
                     { header: 'ID Number', key: 'id', width: 20 },
@@ -1486,21 +1605,20 @@
                     { header: 'Latitude', key: 'lat', width: 16 },
                     { header: 'Longitude', key: 'lng', width: 16 },
                     { header: 'Date & Time', key: 'dateTime', width: 24 },
-                    { header: 'Captured Photo', key: 'photo', width: 34 }
+                    { header: 'Evidence Photo', key: 'photo', width: 34 }
                 ];
 
-                // Style Header Row
                 const headerRow = sheet.getRow(1);
                 headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
                 headerRow.fill = {
                     type: 'pattern',
                     pattern: 'solid',
-                    fgColor: { argb: 'FF0F172A' }
+                    fgColor: { argb: 'FF1E3A8A' }
                 };
                 headerRow.alignment = { vertical: 'middle', horizontal: 'center' };
-                headerRow.height = 26;
+                headerRow.height = 28;
 
-                // Group by ID so points under the same ID stay together sequentially
+                // Group by ID so all points under the same ID export sequentially in one sheet
                 const grouped = new Map();
                 evidenceRecords.forEach(rec => {
                     const key = rec.id || 'Unspecified ID';
@@ -1516,7 +1634,7 @@
                         row.values = {
                             id: groupId,
                             pointNo: `Point ${idx + 1}`,
-                            pointNote: item.pointNote,
+                            pointNote: item.pointNote + (item.mediaType === 'video' ? ' [Video Frame]' : ''),
                             lat: item.lat,
                             lng: item.lng,
                             dateTime: item.dateTime,
@@ -1525,7 +1643,6 @@
                         row.height = 135;
                         row.alignment = { vertical: 'middle', wrapText: true };
 
-                        // Embed Image into Column 7 (index 6)
                         const imageId = workbook.addImage({
                             base64: item.imageDataUrl,
                             extension: 'jpeg'
@@ -1548,32 +1665,146 @@
                 const link = document.createElement('a');
                 const fileTimestamp = new Date().toISOString().slice(0, 10);
                 link.href = url;
-                link.download = `GeoTag_Evidence_${fileTimestamp}.xlsx`;
+                link.download = `GeoTag_All_Points_${fileTimestamp}.xlsx`;
                 document.body.appendChild(link);
                 link.click();
                 document.body.removeChild(link);
                 URL.revokeObjectURL(url);
 
-                showToast('Excel (.xlsx) downloaded with photos!');
+                showToast('Excel (.xlsx) downloaded with all points!');
             } catch (err) {
                 console.error('Excel Export Error:', err);
                 showToast('Failed to generate Excel file.');
             }
         });
 
-        // Initialize Camera & GPS on Page Load
+        // ==========================================
+        // EXPORT ALL POINTS INTO ONE PDF REPORT (.pdf)
+        // ==========================================
+        exportPdfBtn.addEventListener('click', () => {
+            if (evidenceRecords.length === 0) {
+                showToast('No points captured yet to export PDF.');
+                return;
+            }
+
+            showToast('Generating single PDF report for all points...');
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+                const pageW = doc.internal.pageSize.getWidth();
+                const pageH = doc.internal.pageSize.getHeight();
+                const margin = 14;
+                let y = 16;
+
+                // Report Title Header
+                doc.setFillColor(30, 58, 138);
+                doc.rect(0, 0, pageW, 24, 'F');
+                doc.setTextColor(255, 255, 255);
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(14);
+                doc.text('GeoTag Cam Pro — Field Evidence Report', margin, 11);
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(9);
+                doc.text(`Generated: ${getFormattedDateTime()}   |   Total Points: ${evidenceRecords.length}`, margin, 18);
+
+                y = 32;
+
+                // Group by ID sequentially
+                const grouped = new Map();
+                evidenceRecords.forEach(rec => {
+                    const key = rec.id || 'Unspecified ID';
+                    if (!grouped.has(key)) grouped.set(key, []);
+                    grouped.get(key).push(rec);
+                });
+
+                for (const [groupId, items] of grouped.entries()) {
+                    if (y + 20 > pageH - margin) {
+                        doc.addPage();
+                        y = 16;
+                    }
+
+                    // ID Section Banner
+                    doc.setFillColor(241, 245, 249);
+                    doc.setDrawColor(203, 213, 225);
+                    doc.roundedRect(margin, y, pageW - margin * 2, 10, 2, 2, 'FD');
+                    doc.setTextColor(15, 23, 42);
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(11);
+                    doc.text(`ID: ${groupId}  (${items.length} ${items.length === 1 ? 'Point' : 'Points'})`, margin + 4, y + 6.8);
+                    y += 14;
+
+                    items.forEach((item, idx) => {
+                        const cardHeight = 64;
+                        if (y + cardHeight > pageH - margin) {
+                            doc.addPage();
+                            y = 16;
+                        }
+
+                        // Point Card Box
+                        doc.setDrawColor(226, 232, 240);
+                        doc.setFillColor(255, 255, 255);
+                        doc.roundedRect(margin, y, pageW - margin * 2, cardHeight, 2, 2, 'FD');
+
+                        // Photo Thumbnail on Left
+                        const imgW = 72;
+                        const imgH = 56;
+                        try {
+                            doc.addImage(item.imageDataUrl, 'JPEG', margin + 4, y + 4, imgW, imgH);
+                        } catch (imgErr) {}
+
+                        // Point Details on Right
+                        const textX = margin + imgW + 10;
+                        const maxTextW = pageW - textX - margin - 4;
+
+                        doc.setTextColor(30, 58, 138);
+                        doc.setFont('helvetica', 'bold');
+                        doc.setFontSize(11);
+                        doc.text(`Point ${idx + 1}${item.mediaType === 'video' ? ' (Video Capture)' : ''}`, textX, y + 11);
+
+                        doc.setTextColor(15, 23, 42);
+                        doc.setFont('helvetica', 'bold');
+                        doc.setFontSize(9.5);
+                        const wrappedNote = doc.splitTextToSize(`Note: ${item.pointNote}`, maxTextW);
+                        doc.text(wrappedNote.slice(0, 3), textX, y + 18);
+
+                        doc.setTextColor(4, 120, 87);
+                        doc.setFont('courier', 'bold');
+                        doc.setFontSize(9);
+                        doc.text(`Lat: ${item.lat}`, textX, y + 39);
+                        doc.text(`Lng: ${item.lng}`, textX, y + 45);
+
+                        doc.setTextColor(100, 116, 139);
+                        doc.setFont('helvetica', 'normal');
+                        doc.setFontSize(8.5);
+                        doc.text(`Time: ${item.dateTime}`, textX, y + 53);
+
+                        y += cardHeight + 5;
+                    });
+
+                    y += 3;
+                }
+
+                const fileTimestamp = new Date().toISOString().slice(0, 10);
+                doc.save(`GeoTag_All_Points_${fileTimestamp}.pdf`);
+                showToast('PDF downloaded with all points!');
+            } catch (err) {
+                console.error('PDF Export Error:', err);
+                showToast('Failed to generate PDF file.');
+            }
+        });
+
+        // Initialize Saved Evidence & GPS on Page Load
         window.addEventListener('DOMContentLoaded', () => {
             loadSavedEvidence();
             initGeolocation();
         });
 
         // ==========================================
-        // PWA Setup: Synchronous Manifest + PNG Icon + Real Fetch Service Worker
+        // PWA Setup: Synchronous Manifest + PNG Icon + Install Handler
         // ==========================================
         let deferredInstallPrompt = null;
 
         (function initTruePWA() {
-            // 1. Synchronously draw a crisp 512x512 PNG Camera Icon using Canvas API (no async Image delay)
             function generateCameraPngDataUrl(size) {
                 const c = document.createElement('canvas');
                 c.width = size;
@@ -1581,16 +1812,14 @@
                 const ctx = c.getContext('2d');
                 const s = size / 512;
 
-                // Rounded Gradient Background
                 const grad = ctx.createLinearGradient(0, 0, size, size);
                 grad.addColorStop(0, '#2563eb');
-                grad.addColorStop(1, '#0f172a');
+                grad.addColorStop(1, '#1e3a8a');
                 ctx.fillStyle = grad;
                 ctx.beginPath();
                 ctx.roundRect(0, 0, size, size, 112 * s);
                 ctx.fill();
 
-                // Camera Top Viewfinder Bump
                 ctx.fillStyle = '#ffffff';
                 ctx.beginPath();
                 ctx.moveTo(168 * s, 156 * s);
@@ -1602,30 +1831,25 @@
                 ctx.closePath();
                 ctx.fill();
 
-                // Camera Body
                 ctx.beginPath();
                 ctx.roundRect(86 * s, 156 * s, 340 * s, 236 * s, 42 * s);
                 ctx.fill();
 
-                // Outer Lens Ring
                 ctx.fillStyle = '#0f172a';
                 ctx.beginPath();
                 ctx.arc(256 * s, 274 * s, 76 * s, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Inner Blue Lens
                 ctx.fillStyle = '#3b82f6';
                 ctx.beginPath();
                 ctx.arc(256 * s, 274 * s, 52 * s, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Lens Glint
                 ctx.fillStyle = '#93c5fd';
                 ctx.beginPath();
                 ctx.arc(238 * s, 256 * s, 16 * s, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Green GPS Active Dot on Camera
                 ctx.fillStyle = '#10b981';
                 ctx.beginPath();
                 ctx.arc(372 * s, 196 * s, 14 * s, 0, Math.PI * 2);
@@ -1634,78 +1858,70 @@
                 return c.toDataURL('image/png');
             }
 
-            const icon144 = generateCameraPngDataUrl(144);
             const icon192 = generateCameraPngDataUrl(192);
             const icon512 = generateCameraPngDataUrl(512);
 
             document.getElementById('favicon-icon').href = icon192;
             document.getElementById('apple-touch-icon').href = icon512;
 
-            // 2. Synchronously attach Data-URI Manifest immediately so Chrome detects it before load
+            // Attach Manifest via Blob URL for reliable Chrome & Safari PWA detection
             const currentUrl = window.location.href.split('#')[0];
-            const baseScope = currentUrl.substring(0, currentUrl.lastIndexOf('/') + 1);
             const manifestObj = {
-                id: baseScope + 'geotag-cam-pro',
                 name: 'GeoTag Cam Pro',
                 short_name: 'GeoTag Cam',
-                description: 'HD Camera App with ID, Point Note & Live GPS Stamp',
+                description: 'Professional GeoTag Photo & Video Camera App',
                 start_url: currentUrl,
-                scope: baseScope,
                 display: 'standalone',
                 orientation: 'portrait',
-                background_color: '#0f172a',
-                theme_color: '#0f172a',
+                background_color: '#f8fafc',
+                theme_color: '#ffffff',
                 icons: [
-                    { src: icon144, sizes: '144x144', type: 'image/png', purpose: 'any' },
                     { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
                     { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
                     { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
                 ]
             };
 
-            const manifestDataUri = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
-            document.getElementById('pwa-manifest').setAttribute('href', manifestDataUri);
-
-            // Download manifest.json & sw.js helper for hosting so Chrome builds a 100% badge-free WebAPK
-            document.getElementById('download-pwa-bundle-btn').addEventListener('click', () => {
-                const fileManifest = {
-                    name: 'GeoTag Cam Pro',
-                    short_name: 'GeoTag Cam',
-                    start_url: './index.html',
-                    scope: './',
-                    display: 'standalone',
-                    background_color: '#0f172a',
-                    theme_color: '#0f172a',
-                    icons: [
-                        { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
-                        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-                    ]
-                };
-                const mBlob = new Blob([JSON.stringify(fileManifest, null, 2)], { type: 'application/json' });
-                const mUrl = URL.createObjectURL(mBlob);
-                const a1 = document.createElement('a');
-                a1.href = mUrl;
-                a1.download = 'manifest.json';
-                a1.click();
-                URL.revokeObjectURL(mUrl);
-
-                const swText = `self.addEventListener('install', e => self.skipWaiting());\nself.addEventListener('activate', e => e.waitUntil(self.clients.claim()));\nself.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => caches.match(e.request))));`;
-                const sBlob = new Blob([swText], { type: 'application/javascript' });
-                const sUrl = URL.createObjectURL(sBlob);
-                const a2 = document.createElement('a');
-                a2.href = sUrl;
-                a2.download = 'sw.js';
-                a2.click();
-                URL.revokeObjectURL(sUrl);
-                showToast('Downloaded manifest.json & sw.js!');
-            });
-
-            // 3. Register Service Worker (Note: Chrome requires HTTPS hosting; blob/data URLs cannot register SW in Chrome)
-            if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
-                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            try {
+                const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+                document.getElementById('pwa-manifest').setAttribute('href', URL.createObjectURL(manifestBlob));
+            } catch (e) {
+                const manifestDataUri = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
+                document.getElementById('pwa-manifest').setAttribute('href', manifestDataUri);
             }
 
-            // 4. Listen for Chrome's Native "Install App" (WebAPK) Prompt
+            // Register Service Worker when served over HTTPS or localhost
+            if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+                const swCode = `
+                    self.addEventListener('install', (e) => self.skipWaiting());
+                    self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+                    self.addEventListener('fetch', (e) => {
+                        e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+                    });
+                `;
+                try {
+                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {
+                        navigator.serviceWorker.register('./sw.js').catch(() => {});
+                    });
+                } catch (e) {}
+            }
+
+            // Download Standalone HTML App File so user can host or open directly on phone
+            document.getElementById('download-pwa-bundle-btn').addEventListener('click', () => {
+                const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+                const htmlBlob = new Blob([fullHtml], { type: 'text/html' });
+                const hUrl = URL.createObjectURL(htmlBlob);
+                const a = document.createElement('a');
+                a.href = hUrl;
+                a.download = 'GeoTag-Cam-Pro.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(hUrl);
+                showToast('Downloaded GeoTag-Cam-Pro.html!');
+            });
+
             const installBtn = document.getElementById('install-pwa-btn');
             const installModal = document.getElementById('install-guide-modal');
 
@@ -1713,26 +1929,26 @@
                 e.preventDefault();
                 deferredInstallPrompt = e;
                 installBtn.classList.remove('hidden');
-                installBtn.innerHTML = `<i data-lucide="download" class="w-4 h-4"></i><span>Install App</span>`;
-                lucide.createIcons();
             });
 
             window.addEventListener('appinstalled', () => {
                 deferredInstallPrompt = null;
                 installBtn.classList.add('hidden');
-                showToast('GeoTag Cam Pro installed as a full App!');
+                showToast('GeoTag Cam Pro installed to your App Launcher!');
             });
 
             installBtn.addEventListener('click', async () => {
                 if (deferredInstallPrompt) {
-                    deferredInstallPrompt.prompt();
-                    const { outcome } = await deferredInstallPrompt.userChoice;
-                    if (outcome === 'accepted') {
-                        deferredInstallPrompt = null;
-                    }
-                } else {
-                    installModal.classList.remove('hidden');
+                    try {
+                        await deferredInstallPrompt.prompt();
+                        const { outcome } = await deferredInstallPrompt.userChoice;
+                        if (outcome === 'accepted') {
+                            deferredInstallPrompt = null;
+                            return;
+                        }
+                    } catch (err) {}
                 }
+                installModal.classList.remove('hidden');
             });
 
             document.getElementById('close-install-modal').addEventListener('click', () => {
@@ -1744,4 +1960,4 @@
         })();
     </script>
 </body>
-                </html>
+</html>
