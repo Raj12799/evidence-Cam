@@ -9,10 +9,10 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="GeoTag Cam">
     <title>GeoTag Cam Pro</title>
-    <!-- Dynamic PWA Manifest & Camera Launcher Icons injected via script -->
+    <!-- Dynamic PWA Manifest & Camera Launcher Icons injected synchronously -->
     <link id="pwa-manifest" rel="manifest">
     <link id="apple-touch-icon" rel="apple-touch-icon">
-    <link id="favicon-icon" rel="icon" type="image/svg+xml">
+    <link id="favicon-icon" rel="icon" type="image/png">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
@@ -774,6 +774,176 @@
                 cameraErrorText.textContent = 'Unable to access the camera. Please allow camera permissions in your browser settings.';
             }
         }
+
+        // Apply Video Mirror & Digital Zoom Fallback
+        function applyVideoTransform() {
+            const mirrorPart = facingMode === 'user' ? 'scaleX(-1)' : 'scaleX(1)';
+            const scalePart = (!hardwareZoomSupported && currentZoom > 1.0) ? `scale(${currentZoom.toFixed(2)})` : 'scale(1)';
+            video.style.transform = `${mirrorPart} ${scalePart}`;
+        }
+
+        // Apply Zoom (Hardware if supported, else Digital)
+        async function applyZoom(newZoom) {
+            currentZoom = Math.max(minZoom, Math.min(maxZoom, newZoom));
+            if (currentZoom > 1.02) {
+                zoomBadge.classList.remove('hidden');
+                zoomBadge.textContent = `${currentZoom.toFixed(1)}x`;
+            } else {
+                zoomBadge.classList.add('hidden');
+            }
+
+            if (hardwareZoomSupported && currentStream) {
+                const videoTrack = currentStream.getVideoTracks()[0];
+                try {
+                    await videoTrack.applyConstraints({ advanced: [{ zoom: currentZoom }] });
+                } catch (e) {
+                    hardwareZoomSupported = false;
+                    applyVideoTransform();
+                }
+            } else {
+                applyVideoTransform();
+            }
+        }
+
+        // Apply Brightness / Exposure
+        async function applyBrightness(val) {
+            currentBrightness = Math.max(50, Math.min(160, Number(val)));
+            const offsetLabel = Math.round((currentBrightness - 100) / 10);
+            brightnessValueLabel.textContent = offsetLabel > 0 ? `+${offsetLabel}` : `${offsetLabel}`;
+            video.style.filter = `brightness(${currentBrightness}%)`;
+
+            if (hardwareExposureSupported && currentStream) {
+                const videoTrack = currentStream.getVideoTracks()[0];
+                const ratio = (currentBrightness - 50) / 110;
+                const targetExp = exposureMin + ratio * (exposureMax - exposureMin);
+                try {
+                    await videoTrack.applyConstraints({ advanced: [{ exposureCompensation: targetExp }] });
+                } catch (e) {}
+            }
+        }
+
+        brightnessSlider.addEventListener('input', (e) => {
+            e.stopPropagation();
+            resetFocusAutoHide();
+            applyBrightness(e.target.value);
+        });
+        brightnessControlBox.addEventListener('click', (e) => e.stopPropagation());
+        brightnessControlBox.addEventListener('touchstart', (e) => e.stopPropagation());
+
+        function resetFocusAutoHide() {
+            clearTimeout(focusHideTimeout);
+            focusHideTimeout = setTimeout(() => {
+                focusControlWrapper.classList.add('hidden');
+            }, 3500);
+        }
+
+        // Tap-to-Focus Handler on Camera View
+        async function triggerTapFocus(clientX, clientY) {
+            if (!currentStream) return;
+            const rect = cameraViewContainer.getBoundingClientRect();
+            const relX = Math.max(40, Math.min(rect.width - 70, clientX - rect.left));
+            const relY = Math.max(60, Math.min(rect.height - 60, clientY - rect.top));
+
+            focusControlWrapper.style.left = `${relX}px`;
+            focusControlWrapper.style.top = `${relY}px`;
+            focusControlWrapper.classList.remove('hidden');
+
+            focusRing.classList.remove('focus-ring-animate');
+            void focusRing.offsetWidth;
+            focusRing.classList.add('focus-ring-animate');
+            resetFocusAutoHide();
+
+            const videoTrack = currentStream.getVideoTracks()[0];
+            if (videoTrack && typeof videoTrack.applyConstraints === 'function') {
+                const normX = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+                const normY = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+                try {
+                    await videoTrack.applyConstraints({
+                        advanced: [{
+                            focusMode: 'single-shot',
+                            pointsOfInterest: [{ x: normX, y: normY }]
+                        }]
+                    });
+                } catch (e) {
+                    try {
+                        await videoTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+                    } catch (err) {}
+                }
+            }
+        }
+
+        cameraViewContainer.addEventListener('click', (e) => {
+            if (isPinching) return;
+            if (e.target.closest('button') || e.target.closest('#brightness-control-box')) return;
+            triggerTapFocus(e.clientX, e.clientY);
+        });
+
+        // Two-Finger Pinch-to-Zoom & Mouse Wheel Zoom
+        function getTouchDistance(t1, t2) {
+            const dx = t1.clientX - t2.clientX;
+            const dy = t1.clientY - t2.clientY;
+            return Math.hypot(dx, dy);
+        }
+
+        cameraViewContainer.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 2) {
+                isPinching = true;
+                initialPinchDistance = getTouchDistance(e.touches[0], e.touches[1]);
+                initialPinchZoom = currentZoom;
+            }
+        }, { passive: true });
+
+        cameraViewContainer.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 2 && initialPinchDistance) {
+                const dist = getTouchDistance(e.touches[0], e.touches[1]);
+                const scaleFactor = dist / initialPinchDistance;
+                applyZoom(initialPinchZoom * scaleFactor);
+            }
+        }, { passive: true });
+
+        cameraViewContainer.addEventListener('touchend', (e) => {
+            if (e.touches.length < 2) {
+                initialPinchDistance = null;
+                setTimeout(() => { isPinching = false; }, 120);
+            }
+        });
+
+        cameraViewContainer.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const delta = e.deltaY < 0 ? 0.25 : -0.25;
+            applyZoom(currentZoom + delta);
+        }, { passive: false });
+
+        // Switch Front / Back Camera & Retry Camera
+        switchCameraBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            facingMode = facingMode === 'environment' ? 'user' : 'environment';
+            startCamera();
+        });
+
+        retryCameraBtn.addEventListener('click', () => {
+            startCamera();
+        });
+
+        // Helper: Wrap long text lines on HTML5 Canvas
+        function wrapCanvasText(ctx, text, maxWidth) {
+            const words = String(text).split(' ');
+            const lines = [];
+            let currentLine = words[0] || '';
+
+            for (let i = 1; i < words.length; i++) {
+                const testLine = currentLine + ' ' + words[i];
+                if (ctx.measureText(testLine).width <= maxWidth) {
+                    currentLine = testLine;
+                } else {
+                    lines.push(currentLine);
+                    currentLine = words[i];
+                }
+            }
+            lines.push(currentLine);
+            return lines;
+        }
+
         // Capture Crystal-Clear Photo, Burn Text Overlay & Auto-Save to Evidence Log
         captureBtn.addEventListener('click', () => {
             if (!video.videoWidth || !video.videoHeight) {
@@ -1151,91 +1321,118 @@
 
         // Initialize Camera & GPS on Page Load
         window.addEventListener('DOMContentLoaded', () => {
-            setupPWA();
             loadSavedEvidence();
             initGeolocation();
         });
 
         // ==========================================
-        // PWA Setup: Dynamic Camera Launcher Icon, Manifest & Service Worker
+        // PWA Setup: Synchronous Manifest + PNG Icon + Real Fetch Service Worker
         // ==========================================
         let deferredInstallPrompt = null;
 
-        function setupPWA() {
-            // Crisp Camera SVG Launcher Icon (512x512)
-            const cameraIconSvg = `
-                <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-                    <defs>
-                        <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stop-color="#2563eb"/>
-                            <stop offset="100%" stop-color="#0f172a"/>
-                        </linearGradient>
-                    </defs>
-                    <rect width="512" height="512" rx="112" fill="url(#bgGrad)"/>
-                    <rect x="86" y="156" width="340" height="236" rx="42" fill="#ffffff"/>
-                    <path d="M168 156 L196 112 C202 104 210 100 220 100 L292 100 C302 100 310 104 316 112 L344 156 Z" fill="#ffffff"/>
-                    <circle cx="256" cy="274" r="76" fill="#0f172a"/>
-                    <circle cx="256" cy="274" r="52" fill="#3b82f6"/>
-                    <circle cx="238" cy="256" r="16" fill="#93c5fd"/>
-                    <circle cx="372" cy="196" r="14" fill="#10b981"/>
-                </svg>
-            `.trim();
+        (function initTruePWA() {
+            // 1. Synchronously draw a crisp 512x512 PNG Camera Icon using Canvas API (no async Image delay)
+            function generateCameraPngDataUrl(size) {
+                const c = document.createElement('canvas');
+                c.width = size;
+                c.height = size;
+                const ctx = c.getContext('2d');
+                const s = size / 512;
 
-            const svgDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(cameraIconSvg);
-            document.getElementById('favicon-icon').href = svgDataUrl;
+                // Rounded Gradient Background
+                const grad = ctx.createLinearGradient(0, 0, size, size);
+                grad.addColorStop(0, '#2563eb');
+                grad.addColorStop(1, '#0f172a');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.roundRect(0, 0, size, size, 112 * s);
+                ctx.fill();
 
-            // Convert SVG icon to PNG via offscreen canvas for iOS Apple Touch Icon & Android Launcher
-            const img = new Image();
-            img.onload = () => {
-                const iconCanvas = document.createElement('canvas');
-                iconCanvas.width = 512;
-                iconCanvas.height = 512;
-                const ictx = iconCanvas.getContext('2d');
-                ictx.drawImage(img, 0, 0, 512, 512);
-                const pngIconUrl = iconCanvas.toDataURL('image/png');
+                // Camera Top Viewfinder Bump
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.moveTo(168 * s, 156 * s);
+                ctx.lineTo(196 * s, 112 * s);
+                ctx.quadraticCurveTo(202 * s, 100 * s, 220 * s, 100 * s);
+                ctx.lineTo(292 * s, 100 * s);
+                ctx.quadraticCurveTo(310 * s, 100 * s, 316 * s, 112 * s);
+                ctx.lineTo(344 * s, 156 * s);
+                ctx.closePath();
+                ctx.fill();
 
-                document.getElementById('apple-touch-icon').href = pngIconUrl;
+                // Camera Body
+                ctx.beginPath();
+                ctx.roundRect(86 * s, 156 * s, 340 * s, 236 * s, 42 * s);
+                ctx.fill();
 
-                const manifestData = {
-                    name: 'GeoTag Cam Pro',
-                    short_name: 'GeoTag Cam',
-                    description: 'HD Camera App with ID, Point Note, and Live GPS Stamp',
-                    start_url: window.location.href,
-                    display: 'standalone',
-                    orientation: 'portrait',
-                    background_color: '#0f172a',
-                    theme_color: '#0f172a',
-                    icons: [
-                        {
-                            src: pngIconUrl,
-                            sizes: '192x192',
-                            type: 'image/png',
-                            purpose: 'any maskable'
-                        },
-                        {
-                            src: pngIconUrl,
-                            sizes: '512x512',
-                            type: 'image/png',
-                            purpose: 'any maskable'
-                        }
-                    ]
-                };
+                // Outer Lens Ring
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.arc(256 * s, 274 * s, 76 * s, 0, Math.PI * 2);
+                ctx.fill();
 
-                const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: 'application/json' });
-                const manifestUrl = URL.createObjectURL(manifestBlob);
-                document.getElementById('pwa-manifest').href = manifestUrl;
+                // Inner Blue Lens
+                ctx.fillStyle = '#3b82f6';
+                ctx.beginPath();
+                ctx.arc(256 * s, 274 * s, 52 * s, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Lens Glint
+                ctx.fillStyle = '#93c5fd';
+                ctx.beginPath();
+                ctx.arc(238 * s, 256 * s, 16 * s, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Green GPS Active Dot on Camera
+                ctx.fillStyle = '#10b981';
+                ctx.beginPath();
+                ctx.arc(372 * s, 196 * s, 14 * s, 0, Math.PI * 2);
+                ctx.fill();
+
+                return c.toDataURL('image/png');
+            }
+
+            const icon144 = generateCameraPngDataUrl(144);
+            const icon192 = generateCameraPngDataUrl(192);
+            const icon512 = generateCameraPngDataUrl(512);
+
+            document.getElementById('favicon-icon').href = icon192;
+            document.getElementById('apple-touch-icon').href = icon512;
+
+            // 2. Synchronously attach Data-URI Manifest immediately so Chrome detects it before load
+            const manifestObj = {
+                id: './geotag-cam-pro',
+                name: 'GeoTag Cam Pro',
+                short_name: 'GeoTag Cam',
+                description: 'HD Camera App with ID, Point Note & Live GPS Stamp',
+                start_url: window.location.href,
+                scope: window.location.origin + '/',
+                display: 'standalone',
+                orientation: 'portrait',
+                background_color: '#0f172a',
+                theme_color: '#0f172a',
+                icons: [
+                    { src: icon144, sizes: '144x144', type: 'image/png', purpose: 'any' },
+                    { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+                    { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                ]
             };
-            img.src = svgDataUrl;
 
-            // Register Inline Service Worker for PWA Installability & Offline Caching
+            const manifestDataUri = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
+            document.getElementById('pwa-manifest').setAttribute('href', manifestDataUri);
+
+            // 3. Register Service Worker (Note: Chrome requires HTTPS hosting; blob/data URLs cannot register SW in Chrome)
             if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
                 const swCode = `
-                    const CACHE_NAME = 'geotag-cam-v1';
+                    const CACHE_NAME = 'geotag-cam-v2';
                     self.addEventListener('install', (e) => {
+                        e.waitUntil(
+                            caches.open(CACHE_NAME).then((cache) => cache.addAll(['./']).catch(() => {}))
+                        );
                         self.skipWaiting();
                     });
                     self.addEventListener('activate', (e) => {
-                        e.waitUntil(clients.claim());
+                        e.waitUntil(self.clients.claim());
                     });
                     self.addEventListener('fetch', (e) => {
                         e.respondWith(
@@ -1243,12 +1440,13 @@
                         );
                     });
                 `;
-                const swBlob = new Blob([swCode], { type: 'application/javascript' });
-                const swUrl = URL.createObjectURL(swBlob);
-                navigator.serviceWorker.register(swUrl).catch(() => {});
+                try {
+                    const swDataUri = 'data:application/javascript;charset=utf-8,' + encodeURIComponent(swCode);
+                    navigator.serviceWorker.register(swDataUri).catch(() => {});
+                } catch (e) {}
             }
 
-            // Capture browser native install prompt
+            // 4. Listen for Chrome's Native "Install App" (WebAPK) Prompt
             const installBtn = document.getElementById('install-pwa-btn');
             const installModal = document.getElementById('install-guide-modal');
 
@@ -1256,12 +1454,14 @@
                 e.preventDefault();
                 deferredInstallPrompt = e;
                 installBtn.classList.remove('hidden');
+                installBtn.innerHTML = `<i data-lucide="download" class="w-4 h-4"></i><span>Install App</span>`;
+                lucide.createIcons();
             });
 
             window.addEventListener('appinstalled', () => {
                 deferredInstallPrompt = null;
                 installBtn.classList.add('hidden');
-                showToast('GeoTag Cam Pro installed to App Launcher!');
+                showToast('GeoTag Cam Pro installed as a full App!');
             });
 
             installBtn.addEventListener('click', async () => {
@@ -1282,7 +1482,7 @@
             document.getElementById('confirm-install-modal').addEventListener('click', () => {
                 installModal.classList.add('hidden');
             });
-        }
+        })();
     </script>
 </body>
 </html>
